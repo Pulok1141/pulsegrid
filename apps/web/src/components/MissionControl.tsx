@@ -11,7 +11,6 @@ import {
   Inbox,
   ListChecks,
   Moon,
-  Radio,
   Send,
   Sparkles,
   Sun,
@@ -36,6 +35,7 @@ import { AiTriagePanel } from './AiTriagePanel';
 import { EndpointsPanel } from './EndpointsPanel';
 import { CommandPalette } from './CommandPalette';
 import { GuidedDemoBar } from './GuidedDemoBar';
+import { PulseGridLogo } from './PulseGridLogo';
 
 type TabKey = 'overview' | 'chaos' | 'deliveries' | 'dlq' | 'triage' | 'endpoints';
 
@@ -92,6 +92,10 @@ export function MissionControl() {
       // Ignore storage errors
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = colorTheme;
+  }, [colorTheme]);
 
   const selectTheme = (next: 'oceanic' | 'emerald' | 'royal' | 'daylight') => {
     setColorTheme(next);
@@ -367,10 +371,10 @@ export function MissionControl() {
         <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r border-white/[0.07] bg-[#070a13]/85 backdrop-blur-2xl px-4 py-5 justify-between">
           <div className="space-y-6">
             {/* Brand Emblem */}
-            <div className="flex items-center gap-3 px-2">
-              <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-violet-500 flex items-center justify-center shadow-lg shadow-cyan-500/25">
-                <Radio className="w-5 h-5 text-slate-950" />
-                <span className="absolute inset-0 rounded-xl border border-cyan-300/50 animate-pulse-ring" />
+            <div className="flex items-center gap-3 px-1.5">
+              <div className="relative shrink-0">
+                <PulseGridLogo size={42} className="drop-shadow-[0_6px_16px_rgba(56,189,248,0.28)]" />
+                <span className="absolute inset-0 rounded-2xl border border-cyan-300/35 animate-pulse-ring pointer-events-none" />
               </div>
               <div>
                 <div className="text-base font-bold tracking-tight text-white flex items-center gap-1.5">
@@ -505,8 +509,8 @@ export function MissionControl() {
           <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-[#070a13]/75 backdrop-blur-xl">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 flex items-center justify-center shrink-0">
-                  <Radio className="w-4 h-4 text-slate-950" />
+                <div className="lg:hidden shrink-0">
+                  <PulseGridLogo size={34} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2.5">
@@ -561,12 +565,12 @@ export function MissionControl() {
                   {colorTheme === 'daylight' ? (
                     <>
                       <Moon className="w-3.5 h-3.5 text-indigo-600" />
-                      <span className="hidden xl:inline">Dark</span>
+                      <span className="hidden sm:inline font-medium">Dark</span>
                     </>
                   ) : (
                     <>
                       <Sun className="w-3.5 h-3.5 text-amber-300" />
-                      <span className="hidden xl:inline">Daylight</span>
+                      <span className="hidden sm:inline font-medium">Light</span>
                     </>
                   )}
                 </button>

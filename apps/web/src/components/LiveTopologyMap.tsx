@@ -236,20 +236,20 @@ export function LiveTopologyMap({
           >
             <defs>
               <linearGradient id="grad-ingest" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.88" />
+                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.78" />
+                <stop offset="100%" stopColor="#0ea5e9" stopOpacity="1" />
               </linearGradient>
               <linearGradient id="grad-ok" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#34d399" stopOpacity="0.88" />
+                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.82" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0.96" />
               </linearGradient>
               <linearGradient id="grad-open" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#fb7185" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#f43f5e" stopOpacity="0.95" />
+                <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.75" />
+                <stop offset="100%" stopColor="#e11d48" stopOpacity="1" />
               </linearGradient>
               <linearGradient id="grad-ai" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#a78bfa" stopOpacity="0.95" />
+                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.98" />
               </linearGradient>
               <filter id="glow-packet" x="-80%" y="-80%" width="260%" height="260%">
                 <feGaussianBlur stdDeviation="3.5" result="blur" />
