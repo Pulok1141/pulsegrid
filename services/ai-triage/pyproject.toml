@@ -1,0 +1,22 @@
+[project]
+name = "pulsegrid-ai-triage"
+version = "1.0.0"
+description = "Hybrid ML + LLM root-cause triage, TF-IDF failure clustering, and JSON schema-drift detection for PulseGrid"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "pydantic>=2.10.0",
+  "httpx>=0.28.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.25.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
