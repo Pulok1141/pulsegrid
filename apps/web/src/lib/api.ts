@@ -7,16 +7,54 @@ import type {
   EndpointRecord,
   EventRecord,
   OverviewMetrics,
+  StreamPulse,
   SystemStatus,
   TriageReportRecord,
 } from './types';
+import { standaloneEngine } from './standalone-engine';
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 export const API_KEY =
   process.env.NEXT_PUBLIC_API_KEY ?? 'pg_demo_live_key_2026';
 
+let useStandaloneFallback = false;
+
+function resolveApiBase(): string | null {
+  if (API_URL) return API_URL;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return 'http://localhost:4000';
+    }
+    // Hosted on Vercel / public web without external backend configured -> run Standalone Live Engine
+    return null;
+  }
+  return null;
+}
+
+export function isStandaloneMode(): boolean {
+  return useStandaloneFallback || resolveApiBase() === null;
+}
+
+async function withFallback<T>(
+  remoteCall: (baseUrl: string) => Promise<T>,
+  localCall: () => T | Promise<T>,
+): Promise<T> {
+  const baseUrl = resolveApiBase();
+  if (!baseUrl || useStandaloneFallback) {
+    useStandaloneFallback = true;
+    return localCall();
+  }
+  try {
+    return await remoteCall(baseUrl);
+  } catch {
+    useStandaloneFallback = true;
+    return localCall();
+  }
+}
+
 async function apiFetch<T>(
+  baseUrl: string,
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
@@ -26,7 +64,7 @@ async function apiFetch<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers,
     cache: 'no-store',
@@ -39,16 +77,62 @@ async function apiFetch<T>(
   return (await res.json()) as T;
 }
 
-export function getStreamUrl(): string {
-  return `${API_URL}/api/v1/stream?api_key=${encodeURIComponent(API_KEY)}`;
+export function subscribeTelemetryStream(
+  onPulse: (pulse: StreamPulse) => void,
+  onStatusChange: (connected: boolean) => void,
+): () => void {
+  const baseUrl = resolveApiBase();
+  if (!baseUrl || useStandaloneFallback) {
+    onStatusChange(true);
+    return standaloneEngine.subscribe(onPulse);
+  }
+
+  let unsubLocal: (() => void) | null = null;
+  const es = new EventSource(
+    `${baseUrl}/api/v1/stream?api_key=${encodeURIComponent(API_KEY)}`,
+  );
+
+  es.addEventListener('connected', () => onStatusChange(true));
+  es.addEventListener('pulse', (evt) => {
+    try {
+      onPulse(JSON.parse((evt as MessageEvent).data) as StreamPulse);
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
+  es.onerror = () => {
+    es.close();
+    useStandaloneFallback = true;
+    onStatusChange(true);
+    if (!unsubLocal) {
+      unsubLocal = standaloneEngine.subscribe(onPulse);
+    }
+  };
+
+  return () => {
+    es.close();
+    if (unsubLocal) unsubLocal();
+  };
 }
 
 export const pulseApi = {
-  getSystem: () => apiFetch<SystemStatus>('/api/v1/system'),
+  getSystem: () =>
+    withFallback<SystemStatus>(
+      (b) => apiFetch(b, '/api/v1/system'),
+      () => standaloneEngine.getSystem(),
+    ),
 
-  getOverview: () => apiFetch<OverviewMetrics>('/api/v1/metrics/overview'),
+  getOverview: () =>
+    withFallback<OverviewMetrics>(
+      (b) => apiFetch(b, '/api/v1/metrics/overview'),
+      () => standaloneEngine.getOverview(),
+    ),
 
-  listEndpoints: () => apiFetch<{ endpoints: EndpointRecord[] }>('/api/v1/endpoints'),
+  listEndpoints: () =>
+    withFallback<{ endpoints: EndpointRecord[] }>(
+      (b) => apiFetch(b, '/api/v1/endpoints'),
+      () => standaloneEngine.listEndpoints(),
+    ),
 
   createEndpoint: (body: {
     name: string;
@@ -56,20 +140,26 @@ export const pulseApi = {
     subscribed_events: string[];
     rate_limit_per_min: number;
   }) =>
-    apiFetch<{ endpoint: EndpointRecord }>('/api/v1/endpoints', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    withFallback<{ endpoint: EndpointRecord }>(
+      (b) =>
+        apiFetch(b, '/api/v1/endpoints', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      () => standaloneEngine.createEndpoint(body),
+    ),
 
   rotateSecret: (id: string) =>
-    apiFetch<{ endpoint: EndpointRecord }>(`/api/v1/endpoints/${id}/rotate-secret`, {
-      method: 'POST',
-    }),
+    withFallback<{ endpoint: EndpointRecord }>(
+      (b) => apiFetch(b, `/api/v1/endpoints/${id}/rotate-secret`, { method: 'POST' }),
+      () => standaloneEngine.rotateSecret(id),
+    ),
 
   resetCircuit: (id: string) =>
-    apiFetch<{ endpoint: EndpointRecord }>(`/api/v1/endpoints/${id}/circuit/reset`, {
-      method: 'POST',
-    }),
+    withFallback<{ endpoint: EndpointRecord }>(
+      (b) => apiFetch(b, `/api/v1/endpoints/${id}/circuit/reset`, { method: 'POST' }),
+      () => standaloneEngine.resetCircuit(id),
+    ),
 
   verifyHmac: (body: {
     secret: string;
@@ -77,17 +167,21 @@ export const pulseApi = {
     signature?: string;
     action: 'sign' | 'verify';
   }) =>
-    apiFetch<{
+    withFallback<{
       action: string;
       header?: string;
       signature?: string;
       valid?: boolean;
       reason?: string;
       timestamp?: number;
-    }>('/api/v1/hmac/verify', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    }>(
+      (b) =>
+        apiFetch(b, '/api/v1/hmac/verify', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      () => standaloneEngine.verifyHmac(body),
+    ),
 
   ingestEvent: (body: {
     event_type: string;
@@ -95,44 +189,53 @@ export const pulseApi = {
     idempotency_key?: string;
     source?: string;
   }) =>
-    apiFetch<{
+    withFallback<{
       event: EventRecord;
       deduplicated: boolean;
       deliveries_scheduled: number;
-    }>('/api/v1/events', {
-      method: 'POST',
-      headers: body.idempotency_key
-        ? { 'Idempotency-Key': body.idempotency_key }
-        : undefined,
-      body: JSON.stringify(body),
-    }),
+    }>(
+      (b) =>
+        apiFetch(b, '/api/v1/events', {
+          method: 'POST',
+          headers: body.idempotency_key
+            ? { 'Idempotency-Key': body.idempotency_key }
+            : undefined,
+          body: JSON.stringify(body),
+        }),
+      () => standaloneEngine.ingestEvent(body),
+    ),
 
   listDeliveries: (params?: {
     status?: DeliveryStatus;
     endpoint_id?: string;
     limit?: number;
-  }) => {
-    const qs = new URLSearchParams();
-    if (params?.status) qs.set('status', params.status);
-    if (params?.endpoint_id) qs.set('endpoint_id', params.endpoint_id);
-    if (params?.limit) qs.set('limit', String(params.limit));
-    const query = qs.toString();
-    return apiFetch<{ deliveries: DeliveryRecord[] }>(
-      `/api/v1/deliveries${query ? `?${query}` : ''}`,
-    );
-  },
+  }) =>
+    withFallback<{ deliveries: DeliveryRecord[] }>(
+      (b) => {
+        const qs = new URLSearchParams();
+        if (params?.status) qs.set('status', params.status);
+        if (params?.endpoint_id) qs.set('endpoint_id', params.endpoint_id);
+        if (params?.limit) qs.set('limit', String(params.limit));
+        const query = qs.toString();
+        return apiFetch(b, `/api/v1/deliveries${query ? `?${query}` : ''}`);
+      },
+      () => standaloneEngine.listDeliveries(params),
+    ),
 
   getDeliveryDetail: (id: string) =>
-    apiFetch<{
+    withFallback<{
       delivery: DeliveryRecord;
       event: EventRecord | null;
       attempts: DeliveryAttemptRecord[];
-    }>(`/api/v1/deliveries/${id}`),
+    }>(
+      (b) => apiFetch(b, `/api/v1/deliveries/${id}`),
+      () => standaloneEngine.getDeliveryDetail(id),
+    ),
 
   replayDelivery: (id: string) =>
-    apiFetch<{ replayed: boolean; delivery: DeliveryRecord }>(
-      `/api/v1/deliveries/${id}/replay`,
-      { method: 'POST' },
+    withFallback<{ replayed: boolean; delivery: DeliveryRecord }>(
+      (b) => apiFetch(b, `/api/v1/deliveries/${id}/replay`, { method: 'POST' }),
+      () => standaloneEngine.replayDelivery(id),
     ),
 
   replayBatch: (body: {
@@ -141,17 +244,24 @@ export const pulseApi = {
     event_type?: string;
     reset_circuit?: boolean;
   }) =>
-    apiFetch<{
+    withFallback<{
       replayed_count: number;
       delivery_ids: string[];
       circuits_reset: string[];
-    }>('/api/v1/deliveries/replay-batch', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    }>(
+      (b) =>
+        apiFetch(b, '/api/v1/deliveries/replay-batch', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      () => standaloneEngine.replayBatch(body),
+    ),
 
   listChaosTargets: () =>
-    apiFetch<{ targets: ChaosTargetConfig[] }>('/api/v1/chaos/targets'),
+    withFallback<{ targets: ChaosTargetConfig[] }>(
+      (b) => apiFetch(b, '/api/v1/chaos/targets'),
+      () => standaloneEngine.listChaosTargets(),
+    ),
 
   updateChaosTarget: (
     slug: string,
@@ -163,40 +273,53 @@ export const pulseApi = {
       verify_hmac: boolean;
     },
   ) =>
-    apiFetch<{ target: ChaosTargetConfig }>(`/api/v1/chaos/targets/${slug}`, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    }),
+    withFallback<{ target: ChaosTargetConfig }>(
+      (b) =>
+        apiFetch(b, `/api/v1/chaos/targets/${slug}`, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        }),
+      () => standaloneEngine.updateChaosTarget(slug, body),
+    ),
 
   runScenario: (
     scenario: 'payment-outage' | 'rate-limit-storm' | 'schema-drift' | 'recover-all',
   ) =>
-    apiFetch<{
+    withFallback<{
       scenario: string;
       description: string;
       deliveries_scheduled: number;
-    }>(`/api/v1/chaos/scenarios/${scenario}`, {
-      method: 'POST',
-    }),
+    }>(
+      (b) => apiFetch(b, `/api/v1/chaos/scenarios/${scenario}`, { method: 'POST' }),
+      () => standaloneEngine.runScenario(scenario),
+    ),
 
   fireBurst: (body: {
     count: number;
     event_type?: string;
     drifted_schema?: boolean;
   }) =>
-    apiFetch<{
+    withFallback<{
       events_created: number;
       deliveries_scheduled: number;
-    }>('/api/v1/chaos/burst', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    }>(
+      (b) =>
+        apiFetch(b, '/api/v1/chaos/burst', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      () => standaloneEngine.fireBurst(body),
+    ),
 
   runTriage: () =>
-    apiFetch<{ report: TriageReportRecord }>('/api/v1/triage/analyze', {
-      method: 'POST',
-    }),
+    withFallback<{ report: TriageReportRecord }>(
+      (b) => apiFetch(b, '/api/v1/triage/analyze', { method: 'POST' }),
+      () => standaloneEngine.runTriage(),
+    ),
 
   listTriageReports: () =>
-    apiFetch<{ reports: TriageReportRecord[] }>('/api/v1/triage/reports'),
+    withFallback<{ reports: TriageReportRecord[] }>(
+      (b) => apiFetch(b, '/api/v1/triage/reports'),
+      () => standaloneEngine.listTriageReports(),
+    ),
 };

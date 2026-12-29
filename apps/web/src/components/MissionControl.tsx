@@ -16,7 +16,7 @@ import {
   Webhook,
   X,
 } from 'lucide-react';
-import { getStreamUrl, pulseApi } from '@/lib/api';
+import { pulseApi, subscribeTelemetryStream } from '@/lib/api';
 import type {
   ChaosMode,
   ChaosTargetConfig,
@@ -137,22 +137,17 @@ export function MissionControl() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Live SSE telemetry stream
+  // Live SSE telemetry stream (auto-switches cleanly to standalone live simulation on Vercel!)
   useEffect(() => {
-    const es = new EventSource(getStreamUrl());
-    es.addEventListener('connected', () => setSseConnected(true));
-    es.addEventListener('pulse', (evt) => {
-      try {
-        const parsed = JSON.parse((evt as MessageEvent).data) as StreamPulse;
+    const unsub = subscribeTelemetryStream(
+      (parsed) => {
         setStreamEvents((prev) => [parsed, ...prev].slice(0, 40));
         scheduleRefresh();
-      } catch {
-        // Ignore malformed SSE payload
-      }
-    });
-    es.onerror = () => setSseConnected(false);
+      },
+      (connected) => setSseConnected(connected),
+    );
     return () => {
-      es.close();
+      unsub();
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
     };
   }, [scheduleRefresh]);
