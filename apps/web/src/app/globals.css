@@ -28,6 +28,178 @@
   --accent-spotlight: rgba(167, 139, 250, 0.15);
 }
 
+[data-palette="daylight"] {
+  color-scheme: light;
+  --bg-canvas: #f3f6fb;
+  --surface-glass: rgba(255, 255, 255, 0.9);
+  --surface-elevated: rgba(255, 255, 255, 0.96);
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-bright: rgba(15, 23, 42, 0.18);
+  --accent-primary: #0284c7;
+  --accent-secondary: #6366f1;
+  --accent-spotlight: rgba(2, 132, 199, 0.11);
+  color: #0f172a;
+}
+
+/* High-contrast Arctic Daylight Mode surface & typography overrides */
+[data-palette="daylight"] .bg-grid-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.13) 1px, transparent 1px);
+}
+
+[data-palette="daylight"] .bg-grid-lines {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+}
+
+[data-palette="daylight"] .glass-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 252, 0.92) 100%);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
+    0 12px 30px -18px rgba(15, 23, 42, 0.16);
+}
+
+[data-palette="daylight"] aside,
+[data-palette="daylight"] header {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
+}
+
+[data-palette="daylight"] .text-white {
+  color: #0f172a;
+}
+
+[data-palette="daylight"] .text-slate-100,
+[data-palette="daylight"] .text-slate-200 {
+  color: #1e293b;
+}
+
+[data-palette="daylight"] .text-slate-300 {
+  color: #334155;
+}
+
+[data-palette="daylight"] .text-slate-400 {
+  color: #475569;
+}
+
+[data-palette="daylight"] .text-slate-500 {
+  color: #64748b;
+}
+
+/* Preserve crisp white labels inside solid gradient CTA buttons */
+[data-palette="daylight"] button[class*="from-violet-500"],
+[data-palette="daylight"] button[class*="from-violet-500"] * {
+  color: #ffffff !important;
+}
+
+/* Saturated, readable semantic accents on light surfaces */
+[data-palette="daylight"] .text-emerald-200,
+[data-palette="daylight"] .text-emerald-300,
+[data-palette="daylight"] .text-emerald-400 {
+  color: #047857;
+}
+
+[data-palette="daylight"] .text-cyan-50,
+[data-palette="daylight"] .text-cyan-100,
+[data-palette="daylight"] .text-cyan-200,
+[data-palette="daylight"] .text-cyan-300,
+[data-palette="daylight"] .text-sky-200,
+[data-palette="daylight"] .text-sky-300 {
+  color: #0369a1;
+}
+
+[data-palette="daylight"] .text-rose-200,
+[data-palette="daylight"] .text-rose-300,
+[data-palette="daylight"] .text-rose-400 {
+  color: #be123c;
+}
+
+[data-palette="daylight"] .text-amber-200,
+[data-palette="daylight"] .text-amber-300,
+[data-palette="daylight"] .text-amber-400 {
+  color: #b45309;
+}
+
+[data-palette="daylight"] .text-violet-200,
+[data-palette="daylight"] .text-violet-300,
+[data-palette="daylight"] .text-violet-400 {
+  color: #6d28d9;
+}
+
+[data-palette="daylight"] .text-orange-200,
+[data-palette="daylight"] .text-orange-300 {
+  color: #c2410c;
+}
+
+/* Light inner wells, inputs, tables & SVG topology cards */
+[data-palette="daylight"] [class*="bg-[#070a13]"],
+[data-palette="daylight"] [class*="bg-[#0b101d]"],
+[data-palette="daylight"] [class*="bg-[#0b0f1b]"],
+[data-palette="daylight"] [class*="bg-[#121a30]"],
+[data-palette="daylight"] [class*="from-[#111930]"] {
+  background: #f8fafc !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-palette="daylight"] [class*="from-violet-950"] {
+  background: linear-gradient(90deg, rgba(237, 233, 254, 0.96), rgba(224, 231, 255, 0.96)) !important;
+  border-color: rgba(124, 58, 237, 0.35) !important;
+}
+
+[data-palette="daylight"] [class*="bg-rose-950"] {
+  background-color: rgba(255, 241, 242, 0.92) !important;
+}
+
+[data-palette="daylight"] [class*="bg-amber-950"] {
+  background-color: rgba(255, 251, 235, 0.92) !important;
+}
+
+[data-palette="daylight"] [class*="bg-orange-950"] {
+  background-color: rgba(255, 247, 237, 0.92) !important;
+}
+
+[data-palette="daylight"] [class*="bg-black/"],
+[data-palette="daylight"] [class*="bg-white/["] {
+  background-color: rgba(15, 23, 42, 0.045);
+}
+
+[data-palette="daylight"] [class*="border-white/"] {
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-palette="daylight"] [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(15, 23, 42, 0.07);
+}
+
+/* Keep syntax-highlighted JSON viewer crisp dark like Stripe Docs */
+[data-palette="daylight"] pre[class*="bg-[#070a13]"],
+[data-palette="daylight"] pre[class*="bg-[#070a12]"] {
+  background: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.2) !important;
+}
+
+[data-palette="daylight"] pre .text-sky-300 {
+  color: #7dd3fc !important;
+}
+
+[data-palette="daylight"] pre .text-emerald-300 {
+  color: #6ee7b7 !important;
+}
+
+[data-palette="daylight"] pre .text-cyan-300 {
+  color: #67e8f9 !important;
+}
+
+[data-palette="daylight"] pre .text-amber-300 {
+  color: #fcd34d !important;
+}
+
+[data-palette="daylight"] pre .text-zinc-400,
+[data-palette="daylight"] pre .text-zinc-500 {
+  color: #94a3b8 !important;
+}
+
 html,
 body {
   background-color: var(--bg-canvas);

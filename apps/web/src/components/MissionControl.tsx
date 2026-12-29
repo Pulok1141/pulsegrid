@@ -10,9 +10,11 @@ import {
   Flame,
   Inbox,
   ListChecks,
+  Moon,
   Radio,
   Send,
   Sparkles,
+  Sun,
   Webhook,
   X,
 } from 'lucide-react';
@@ -78,7 +80,27 @@ export function MissionControl() {
   const [toast, setToast] = useState<string | null>(null);
   const [runningTriage, setRunningTriage] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [colorTheme, setColorTheme] = useState<'oceanic' | 'emerald' | 'royal'>('oceanic');
+  const [colorTheme, setColorTheme] = useState<'oceanic' | 'emerald' | 'royal' | 'daylight'>('oceanic');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('pulsegrid-theme');
+      if (saved === 'oceanic' || saved === 'emerald' || saved === 'royal' || saved === 'daylight') {
+        setColorTheme(saved);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const selectTheme = (next: 'oceanic' | 'emerald' | 'royal' | 'daylight') => {
+    setColorTheme(next);
+    try {
+      window.localStorage.setItem('pulsegrid-theme', next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -407,20 +429,21 @@ export function MissionControl() {
               <div className="flex items-center gap-1.5">
                 {(
                   [
-                    { key: 'oceanic', label: 'Oceanic Cyan', dot: 'bg-sky-400' },
-                    { key: 'emerald', label: 'Emerald Pulse', dot: 'bg-emerald-400' },
-                    { key: 'royal', label: 'Royal Violet', dot: 'bg-violet-400' },
+                    { key: 'oceanic', label: 'Oceanic Cyan (Dark)', dot: 'bg-sky-400' },
+                    { key: 'emerald', label: 'Emerald Pulse (Dark)', dot: 'bg-emerald-400' },
+                    { key: 'royal', label: 'Royal Violet (Dark)', dot: 'bg-violet-400' },
+                    { key: 'daylight', label: 'Arctic Daylight (Light)', dot: 'bg-amber-300 ring-1 ring-slate-400/50' },
                   ] as const
                 ).map((p) => (
                   <button
                     key={p.key}
                     type="button"
                     title={p.label}
-                    onClick={() => setColorTheme(p.key)}
+                    onClick={() => selectTheme(p.key)}
                     className={`w-5 h-5 rounded-full flex items-center justify-center border transition-all ${
                       colorTheme === p.key
-                        ? 'border-white scale-110 bg-white/10'
-                        : 'border-white/15 opacity-60 hover:opacity-100'
+                        ? 'border-sky-400 scale-110 bg-sky-400/15'
+                        : 'border-white/15 opacity-70 hover:opacity-100'
                     }`}
                   >
                     <span className={`w-2.5 h-2.5 rounded-full ${p.dot}`} />
@@ -522,6 +545,32 @@ export function MissionControl() {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                {/* Quick Daylight / Dark Toggle */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    selectTheme(colorTheme === 'daylight' ? 'oceanic' : 'daylight')
+                  }
+                  title={
+                    colorTheme === 'daylight'
+                      ? 'Switch to Obsidian Dark Mode'
+                      : 'Switch to Arctic Daylight Mode'
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.09] text-xs text-slate-300 transition-colors"
+                >
+                  {colorTheme === 'daylight' ? (
+                    <>
+                      <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                      <span className="hidden xl:inline">Dark</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sun className="w-3.5 h-3.5 text-amber-300" />
+                      <span className="hidden xl:inline">Daylight</span>
+                    </>
+                  )}
+                </button>
+
                 {/* Command Palette Trigger */}
                 <button
                   type="button"
