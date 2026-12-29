@@ -2,6 +2,8 @@
 
 **Fault-Tolerant Webhook & Event Delivery Engine · Live Chaos Lab · Python AI Root-Cause Triage**
 
+**Live Interactive Demo:** [https://pulsegrid-wine.vercel.app](https://pulsegrid-wine.vercel.app/) &nbsp;|&nbsp; **Repository:** [github.com/Pulok1141/pulsegrid](https://github.com/Pulok1141/pulsegrid)
+
 PulseGrid is a full-stack, polyglot distributed-systems platform built to showcase production-grade backend reliability, real-time observability, and applied AI incident diagnostics.
 
 > **Zero-friction evaluation:** Runs locally in seconds with **zero external databases or paid API keys** (embedded WASM PostgreSQL via PGlite, in-memory Redis-compatible broker, and a local TF-IDF/schema-drift ML engine) — and switches seamlessly to **PostgreSQL 16 + Redis 7 + Gemini/OpenAI** via environment variables or `docker compose up`.
