@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Next.js / TypeScript builds
+.next/
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & local state
+.env
+.env.local
+.env.*.local
+.pulsegrid-data/
+*.log
+coverage/
+.turbo/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

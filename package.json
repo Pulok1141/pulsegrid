@@ -1,0 +1,24 @@
+{
+  "name": "pulsegrid",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fault-tolerant webhook & event delivery engine with live chaos simulation and AI-assisted root-cause triage",
+  "workspaces": [
+    "services/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace @pulsegrid/api run dev",
+    "dev:web": "npm --workspace @pulsegrid/web run dev",
+    "dev:ai": "uv --directory services/ai-triage run uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload",
+    "build": "npm --workspace @pulsegrid/api run build && npm --workspace @pulsegrid/web run build",
+    "test:api": "npm --workspace @pulsegrid/api run test",
+    "test:ai": "uv --directory services/ai-triage run pytest -v",
+    "test:web": "npm --workspace @pulsegrid/web run typecheck",
+    "test": "npm run test:api && npm run test:ai && npm run test:web",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
