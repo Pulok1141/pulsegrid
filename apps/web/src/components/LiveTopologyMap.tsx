@@ -225,8 +225,176 @@ export function LiveTopologyMap({
         </div>
       </div>
 
-      {/* Interactive SVG Topology Canvas */}
-      <div className="relative bg-grid-dots px-4 py-4 overflow-x-auto">
+      {/* MOBILE-NATIVE VERTICAL LIVE SIGNAL TOPOLOGY (Zero horizontal scroll on phones!) */}
+      <div className="md:hidden bg-grid-dots px-3.5 py-4 space-y-3">
+        {/* Producer -> Core */}
+        <div className="rounded-xl bg-[#0b101d]/95 border border-sky-400/30 px-3.5 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Zap className="w-4 h-4 text-sky-400 shrink-0" />
+            <div>
+              <div className="text-xs font-semibold text-white">Event Producers</div>
+              <div className="text-[10px] text-slate-400">Idempotency-Key Guard</div>
+            </div>
+          </div>
+          <span className="px-2 py-0.5 rounded-md bg-sky-500/15 font-mono text-[11px] font-semibold text-sky-300 tabular-nums">
+            {metrics?.total_events ?? 0} evts
+          </span>
+        </div>
+
+        {/* Vertical Animated Signal Rail */}
+        <div className="flex justify-center">
+          <svg width="24" height="26" viewBox="0 0 24 26" className="overflow-visible">
+            <line
+              x1="12"
+              y1="0"
+              x2="12"
+              y2="26"
+              stroke="#0ea5e9"
+              strokeWidth="2.5"
+              strokeDasharray="4 4"
+              className="animate-dash-flow"
+            />
+            <circle cx="12" cy="12" r="3.5" fill="#38bdf8">
+              <animate attributeName="cy" values="2;24" dur="1.4s" repeatCount="indefinite" />
+            </circle>
+          </svg>
+        </div>
+
+        {/* PulseGrid Core Hub */}
+        <div
+          className={`rounded-2xl bg-gradient-to-b from-[#111930]/95 to-[#0a0f1e]/95 border p-3.5 space-y-2.5 ${
+            openCircuits > 0 ? 'border-rose-400/60' : 'border-sky-400/45'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+              <span className="text-xs font-bold text-white">PulseGrid Core Engine</span>
+            </div>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[9px]">
+              <Lock className="w-2.5 h-2.5" /> HMAC-256
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg bg-black/30 border border-white/[0.08] py-1.5 px-2">
+              <div className="text-[9px] font-mono text-slate-400">QUEUE</div>
+              <div className="text-sm font-bold font-mono text-sky-300 tabular-nums">
+                {queueDepth}
+              </div>
+            </div>
+            <div className="rounded-lg bg-black/30 border border-white/[0.08] py-1.5 px-2">
+              <div className="text-[9px] font-mono text-slate-400">p95 LAT</div>
+              <div className="text-sm font-bold font-mono text-white tabular-nums">
+                {metrics?.latency_ms.p95 ?? 0}ms
+              </div>
+            </div>
+            <div className="rounded-lg bg-black/30 border border-white/[0.08] py-1.5 px-2">
+              <div className="text-[9px] font-mono text-slate-400">DLQ</div>
+              <div
+                className={`text-sm font-bold font-mono tabular-nums ${
+                  dlqCount > 0 ? 'text-rose-300' : 'text-emerald-300'
+                }`}
+              >
+                {dlqCount}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Animated Fan-Out Connector */}
+        <div className="flex justify-center">
+          <svg width="120" height="22" viewBox="0 0 120 22" className="overflow-visible">
+            <path
+              d="M60 0 V10 M24 10 H96 M24 10 V22 M96 10 V22"
+              fill="none"
+              stroke={openCircuits > 0 ? '#f43f5e' : '#10b981'}
+              strokeWidth="2"
+              strokeDasharray="4 4"
+              className="animate-dash-flow"
+            />
+          </svg>
+        </div>
+
+        {/* 2x2 Compact Tappable Target Endpoint Grid */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {targets.map((ep) => {
+            const isOpen = ep.circuit_state === 'OPEN';
+            const isHalf = ep.circuit_state === 'HALF_OPEN';
+            const isSelected = ep.slug === activeEndpoint?.slug;
+
+            return (
+              <button
+                key={ep.id}
+                type="button"
+                onClick={() => setSelectedSlug(ep.slug)}
+                className={`text-left rounded-xl p-3 border transition-all ${
+                  isOpen
+                    ? 'bg-rose-950/65 border-rose-400/70'
+                    : isSelected
+                      ? 'bg-[#121a30]/95 border-sky-400/75 ring-1 ring-sky-400/40'
+                      : isHalf
+                        ? 'bg-amber-950/55 border-amber-400/50'
+                        : 'bg-[#0b101d]/95 border-white/[0.1]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  {isOpen ? (
+                    <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0 animate-pulse" />
+                  ) : (
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  )}
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-mono text-[9px] border ${
+                      isOpen
+                        ? 'text-rose-200 bg-rose-500/20 border-rose-400/45'
+                        : isHalf
+                          ? 'text-amber-200 bg-amber-500/20 border-amber-400/45'
+                          : 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35'
+                    }`}
+                  >
+                    {ep.circuit_state}
+                  </span>
+                </div>
+                <div className="mt-1.5 text-xs font-semibold text-white truncate">
+                  {ep.name}
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[10px] font-mono tabular-nums">
+                  <span className="text-emerald-300">{ep.delivered} ok</span>
+                  <span className="text-rose-300">{ep.dlq} dlq</span>
+                  <span className="text-slate-400">{ep.p95_latency_ms}ms</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Python AI Triage Compact Banner */}
+        <button
+          type="button"
+          onClick={onOpenTriage}
+          className="w-full text-left rounded-xl bg-gradient-to-r from-violet-950/90 to-indigo-950/85 border border-violet-400/45 px-3.5 py-2.5 flex items-center justify-between"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-violet-500/20 border border-violet-400/35 flex items-center justify-center shrink-0">
+              <Brain className="w-4 h-4 text-violet-300" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-white flex items-center gap-1">
+                Python AI Triage <Sparkles className="w-3 h-3 text-violet-300" />
+              </div>
+              <div className="text-[10px] font-mono text-violet-200/80">
+                TF-IDF &middot; Schema Drift &middot; Z-Score
+              </div>
+            </div>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-[9px] font-mono text-violet-200 shrink-0">
+            Open &rarr;
+          </span>
+        </button>
+      </div>
+
+      {/* DESKTOP INTERACTIVE SVG TOPOLOGY CANVAS */}
+      <div className="hidden md:block relative bg-grid-dots px-4 py-4 overflow-x-auto">
         <div className="min-w-[780px] relative">
           <svg
             viewBox="0 0 960 362"

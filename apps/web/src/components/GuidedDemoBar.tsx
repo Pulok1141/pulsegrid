@@ -99,7 +99,7 @@ export function GuidedDemoBar({
         </button>
       </div>
 
-      <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <div className="mt-2.5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
         {steps.map((s, idx) => {
           const isDone = completed.includes(s.num);
           const isBusy = runningStep === s.num;
@@ -107,12 +107,17 @@ export function GuidedDemoBar({
             !isDone && (s.num === 1 || completed.includes(s.num - 1));
 
           return (
-            <div key={s.num} className="flex items-center gap-1.5 shrink-0">
+            <div
+              key={s.num}
+              className={`flex items-center gap-1.5 ${
+                idx === steps.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+              }`}
+            >
               <button
                 type="button"
                 disabled={runningStep !== null}
                 onClick={() => void handleRun(s.num, s.action)}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all duration-200 disabled:opacity-50 ${
+                className={`w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-1.5 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium border transition-all duration-200 disabled:opacity-50 ${
                   isDone
                     ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
                     : isNext
@@ -121,15 +126,15 @@ export function GuidedDemoBar({
                 }`}
               >
                 {isDone ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 ) : (
-                  s.icon
+                  <span className="shrink-0">{s.icon}</span>
                 )}
                 <span className="font-mono text-[10px] text-slate-400">{s.num}.</span>
-                <span>{isBusy ? 'Running...' : s.title}</span>
+                <span className="truncate">{isBusy ? 'Running...' : s.title}</span>
               </button>
               {idx < steps.length - 1 && (
-                <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                <ChevronRight className="hidden sm:block w-3.5 h-3.5 text-slate-600 shrink-0" />
               )}
             </div>
           );

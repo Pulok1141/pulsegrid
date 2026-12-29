@@ -205,7 +205,73 @@ export function DeliveriesPanel({
       {/* Split Master-Detail Explorer */}
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
         <div className="xl:col-span-3 glass-panel rounded-2xl overflow-hidden">
-          <div className="max-h-[37rem] overflow-y-auto">
+          {/* Mobile Tappable Delivery Cards */}
+          <div className="md:hidden max-h-[28rem] overflow-y-auto p-3 space-y-2.5">
+            {filtered.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500">
+                {mode === 'dlq'
+                  ? 'Dead-Letter Queue is completely empty!'
+                  : 'No deliveries match the active filters.'}
+              </div>
+            ) : (
+              filtered.map((d) => (
+                <div
+                  key={d.id}
+                  onClick={() => setSelectedId(d.id)}
+                  className={`rounded-xl p-3.5 border cursor-pointer transition-colors space-y-2 ${
+                    selectedId === d.id
+                      ? 'bg-cyan-500/15 border-cyan-400/50'
+                      : 'bg-[#070a13] border-white/[0.08]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-semibold text-white truncate">
+                        {d.event_type}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {d.endpoint_name ?? d.endpoint_id}
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex px-2 py-0.5 rounded-full border font-mono text-[10px] shrink-0 ${STATUS_STYLE[d.status]}`}
+                    >
+                      {d.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums pt-1 border-t border-white/[0.06]">
+                    <span className="text-slate-400">
+                      Try {d.attempt_count}/{d.max_attempts} &middot;{' '}
+                      <span
+                        className={
+                          d.last_status_code && d.last_status_code < 300
+                            ? 'text-emerald-300'
+                            : 'text-rose-300'
+                        }
+                      >
+                        {d.last_status_code ?? 'ERR'}
+                      </span>
+                      {d.last_latency_ms !== null ? ` · ${d.last_latency_ms}ms` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={replaying}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleSingleReplay(d.id);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-slate-200 text-[11px]"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Replay
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Delivery Table */}
+          <div className="hidden md:block max-h-[37rem] overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 z-10 bg-[#0b0f1b]/95 backdrop-blur-md text-slate-400 border-b border-white/[0.07]">
                 <tr>

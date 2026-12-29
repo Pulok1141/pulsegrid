@@ -84,8 +84,9 @@
 }
 
 [data-palette="daylight"] aside,
-[data-palette="daylight"] header {
-  background-color: rgba(255, 255, 255, 0.94) !important;
+[data-palette="daylight"] header,
+[data-palette="daylight"] nav[data-mobile-dock="true"] {
+  background-color: rgba(255, 255, 255, 0.95) !important;
   border-color: #cbd5e1 !important;
 }
 
@@ -340,14 +341,29 @@ body {
   opacity: 1;
 }
 
-/* Tactile smooth button press */
+/* Tactile smooth button press & zero-delay mobile taps */
 button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
     transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 180ms ease,
     border-color 180ms ease,
     color 180ms ease,
     box-shadow 180ms ease;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 button:active:not(:disabled) {

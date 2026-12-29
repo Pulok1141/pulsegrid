@@ -309,28 +309,51 @@ export function MissionControl() {
   const navItems: Array<{
     key: TabKey;
     label: string;
+    shortLabel: string;
     icon: React.ReactNode;
     badge?: number;
     badgeTone?: 'rose' | 'amber';
   }> = [
-    { key: 'overview', label: 'Overview', icon: <Activity className="w-4 h-4" /> },
+    {
+      key: 'overview',
+      label: 'Overview',
+      shortLabel: 'Home',
+      icon: <Activity className="w-4 h-4" />,
+    },
     {
       key: 'chaos',
       label: 'Chaos Lab',
+      shortLabel: 'Chaos',
       icon: <Flame className="w-4 h-4" />,
       badge: activeFaultCount || undefined,
       badgeTone: 'amber',
     },
-    { key: 'deliveries', label: 'Deliveries', icon: <ListChecks className="w-4 h-4" /> },
+    {
+      key: 'deliveries',
+      label: 'Deliveries',
+      shortLabel: 'Logs',
+      icon: <ListChecks className="w-4 h-4" />,
+    },
     {
       key: 'dlq',
       label: 'Dead-Letter Queue',
+      shortLabel: 'DLQ',
       icon: <Inbox className="w-4 h-4" />,
       badge: metrics?.dead_letter_count || undefined,
       badgeTone: 'rose',
     },
-    { key: 'triage', label: 'AI Triage Studio', icon: <Brain className="w-4 h-4" /> },
-    { key: 'endpoints', label: 'Endpoints & HMAC', icon: <Webhook className="w-4 h-4" /> },
+    {
+      key: 'triage',
+      label: 'AI Triage Studio',
+      shortLabel: 'AI',
+      icon: <Brain className="w-4 h-4" />,
+    },
+    {
+      key: 'endpoints',
+      label: 'Endpoints & HMAC',
+      shortLabel: 'Hooks',
+      icon: <Webhook className="w-4 h-4" />,
+    },
   ];
 
   return (
@@ -548,7 +571,17 @@ export function MissionControl() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {/* Mobile Command Palette Button */}
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  title="Open Command Palette"
+                  className="sm:hidden inline-flex items-center justify-center w-8 h-8 rounded-xl bg-white/[0.05] border border-white/[0.09] text-slate-300"
+                >
+                  <Command className="w-3.5 h-3.5 text-cyan-400" />
+                </button>
+
                 {/* Quick Daylight / Dark Toggle */}
                 <button
                   type="button"
@@ -609,28 +642,45 @@ export function MissionControl() {
               </div>
             </div>
 
-            {/* Mobile Horizontal Nav */}
-            <div className="lg:hidden px-4 flex items-center gap-1 overflow-x-auto border-t border-white/[0.06] py-1.5">
-              {navItems.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setActiveTab(item.key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                    activeTab === item.key
-                      ? 'bg-cyan-500/20 text-white border border-cyan-400/35'
-                      : 'text-slate-400'
-                  }`}
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              ))}
+            {/* Mobile Quick Status & Theme Strip (zero nav clipping — primary nav is the native bottom dock!) */}
+            <div className="lg:hidden px-4 py-1.5 border-t border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono">
+              <div className="flex items-center gap-2 text-slate-400 truncate">
+                <span className="inline-flex items-center gap-1 text-emerald-300 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  {sseConnected ? 'Live' : 'Sync'}
+                </span>
+                <span>&middot;</span>
+                <span>{system?.database_driver ?? 'pglite'}</span>
+                <span>&middot;</span>
+                <span className="text-violet-300">{system?.ai_triage.mode ?? 'local-ml'}</span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {(
+                  [
+                    { key: 'oceanic', label: 'Oceanic Cyan', dot: 'bg-sky-400' },
+                    { key: 'emerald', label: 'Emerald Pulse', dot: 'bg-emerald-400' },
+                    { key: 'royal', label: 'Royal Violet', dot: 'bg-violet-400' },
+                    { key: 'daylight', label: 'Arctic Daylight', dot: 'bg-amber-300 ring-1 ring-slate-400/50' },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    title={p.label}
+                    onClick={() => selectTheme(p.key)}
+                    className={`w-4 h-4 rounded-full flex items-center justify-center border ${
+                      colorTheme === p.key ? 'border-sky-400 scale-110' : 'border-white/15 opacity-70'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${p.dot}`} />
+                  </button>
+                ))}
+              </div>
             </div>
           </header>
 
           {/* Main Scrollable Canvas */}
-          <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 flex-1">
+          <main className="max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-4 sm:pt-6 pb-24 lg:pb-8 space-y-4 sm:space-y-5 flex-1">
             {apiError && (
               <div className="glass-panel rounded-2xl border-rose-400/40 bg-rose-950/35 px-4 py-3 text-xs text-rose-200">
                 <strong>Control Plane Offline:</strong> {apiError}. Start the local stack with{' '}
@@ -726,9 +776,53 @@ export function MissionControl() {
         </div>
       </div>
 
-      {/* Floating Bottom-Right Glass Toast (Zero Layout Shift!) */}
+      {/* Native-App Fixed Mobile Bottom Navigation Dock (6 unclipped thumb-friendly tabs) */}
+      <nav
+        data-mobile-dock="true"
+        aria-label="Mobile Navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/[0.09] bg-[#070a13]/92 backdrop-blur-2xl px-1.5 pt-1.5 safe-bottom"
+      >
+        <div className="grid grid-cols-6 gap-1 max-w-lg mx-auto">
+          {navItems.map((item) => {
+            const active = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.key);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-medium transition-all ${
+                  active
+                    ? 'bg-cyan-500/15 text-white border border-cyan-400/35'
+                    : 'text-slate-400 border border-transparent'
+                }`}
+              >
+                <span className={active ? 'text-cyan-300' : 'text-slate-400'}>
+                  {item.icon}
+                </span>
+                <span className="mt-0.5 truncate max-w-full">{item.shortLabel}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span
+                    className={`absolute top-0.5 right-1.5 min-w-[14px] h-[14px] px-1 rounded-full font-mono text-[9px] leading-[14px] text-center ${
+                      item.badgeTone === 'amber'
+                        ? 'bg-amber-500 text-slate-950 font-bold'
+                        : 'bg-rose-500 text-white font-bold'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Floating Bottom-Right Glass Toast (Zero Layout Shift & clears mobile dock!) */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-md glass-panel glow-cyan rounded-2xl px-4 py-3 text-xs text-cyan-50 flex items-center gap-3 animate-slide-in">
+        <div className="fixed bottom-20 lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 sm:max-w-md glass-panel glow-cyan rounded-2xl px-4 py-3 text-xs text-cyan-50 flex items-center gap-3 animate-slide-in">
           <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0 animate-pulse" />
           <span className="leading-snug">{toast}</span>
           <button

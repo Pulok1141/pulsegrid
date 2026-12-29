@@ -236,7 +236,7 @@ export function OverviewPanel({
         {/* Active Queue & Throughput */}
         <div
           onMouseMove={handleSpotlightMove}
-          className="glass-panel glass-panel-hover spotlight-card rounded-2xl p-4 flex flex-col justify-between"
+          className="col-span-2 lg:col-span-1 glass-panel glass-panel-hover spotlight-card rounded-2xl p-4 flex flex-col justify-between"
         >
           <div className="flex items-center justify-between text-[11px] text-slate-400">
             <span>Queue &amp; Retrying</span>
@@ -456,7 +456,64 @@ export function OverviewPanel({
           )}
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Endpoint Health Cards */}
+        <div className="md:hidden p-3.5 space-y-2.5">
+          {metrics.endpoint_health.map((ep) => {
+            const pct = Math.min(100, (ep.consecutive_failures / 5) * 100);
+            return (
+              <div
+                key={ep.id}
+                className="rounded-xl bg-[#070a13] border border-white/[0.08] p-3.5 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-white">{ep.name}</div>
+                    <div className="font-mono text-[10px] text-slate-500">{ep.slug}</div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[10px] border ${
+                      ep.circuit_state === 'CLOSED'
+                        ? 'text-emerald-300 bg-emerald-500/10 border-emerald-400/30'
+                        : ep.circuit_state === 'HALF_OPEN'
+                          ? 'text-amber-200 bg-amber-500/15 border-amber-400/40'
+                          : 'text-rose-200 bg-rose-500/15 border-rose-400/45'
+                    }`}
+                  >
+                    {ep.circuit_state}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                  <span className="text-emerald-300">{ep.delivered} ok</span>
+                  <span className="text-rose-300">{ep.dlq} dlq</span>
+                  <span className="text-slate-300">p95 {ep.p95_latency_ms}ms</span>
+                  <span className="text-slate-400">fail {ep.consecutive_failures}/5</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex-1 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        pct >= 80 ? 'bg-rose-400' : pct >= 40 ? 'bg-amber-400' : 'bg-emerald-400'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  {ep.circuit_state !== 'CLOSED' && (
+                    <button
+                      type="button"
+                      onClick={() => onResetCircuit(ep.id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[11px] font-medium"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop Endpoint Health Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-black/25 text-slate-400 border-b border-white/[0.06]">
               <tr>
